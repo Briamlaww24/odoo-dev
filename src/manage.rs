@@ -7,7 +7,7 @@ pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    let _ = Command::new(config_content["venv"])
+    Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
@@ -22,7 +22,7 @@ pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    let _ = Command::new(config_content["venv"])
+    Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
@@ -41,7 +41,7 @@ pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::E
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    let _ = Command::new(config_content["venv"])
+    Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
@@ -60,7 +60,7 @@ pub fn init_shell(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    let _ = Command::new(config_content["venv"])
+    Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("shell")
         .arg("-c")
@@ -80,10 +80,8 @@ pub fn scaffold(
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    let _ = Command::new(config_content["venv"])
+    Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
-        .arg("-c")
-        .arg(config_content["config"])
         .arg("scaffold")
         .arg(module_name)
         .arg(config_content["custom-addons"])
@@ -97,7 +95,7 @@ pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    let _ = Command::new(config_content["venv"])
+    Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
