@@ -1,17 +1,17 @@
-use std::path::PathBuf;
-
 use crate::{HashMap, fs};
 use dirs::config_dir;
 
-pub fn create_config(base_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+pub fn create_config() -> Result<(), Box<dyn std::error::Error>> {
     // Resolver carpeta .config del SO
+    let config_path = config_dir().unwrap_or_default().join("odoo-dev");
+    let config_file = config_path.join("odoo-dev-config.json");
 
     //Crear carpeta si no existe
-    match fs::create_dir_all(base_config) {
+    match fs::create_dir_all(&config_path) {
         Ok(()) => {}
         Err(e) => {
             eprintln!("ODOO-DEV:");
-            eprintln!("- No se pudo crear el archivo de configuracion.");
+            eprintln!("- No se pudo crear la carpeta de configuracion.");
             eprintln!("Error: {}", e);
         }
     };
@@ -29,7 +29,7 @@ pub fn create_config(base_config: &PathBuf) -> Result<(), Box<dyn std::error::Er
             String::new()
         }
     };
-    fs::write(base_config, &json_file)?;
+    fs::write(&config_file, &json_file)?;
 
     Ok(())
 }
