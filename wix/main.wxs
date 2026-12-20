@@ -69,7 +69,7 @@
 
         <Package Id='*'
             Keywords='Installer'
-            Description='Odoo development command line utility'
+            Description='Herramienta de linea de comandos para facilitar el desarrollo de módulos de Odoo'
             Manufacturer='Briamlaww24'
             InstallerVersion='450'
             Languages='1033'
