@@ -7,14 +7,22 @@ pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    Command::new(config_content["venv"])
+    let status = Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
         .arg("--dev=xml")
         .status()?;
 
-    Ok(())
+    match status.code() {
+        Some(0) => Ok(()),
+        Some(code) => {
+            eprintln!("ODOO-DEV:");
+            eprintln!("No se ah podido iniciar odoo!");
+            Err(format!("Codigo de error: {code}").into())
+        }
+        None => Err("Odoo ah terminado sin un codigo de salida!".into()),
+    }
 }
 
 pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
@@ -22,7 +30,7 @@ pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    Command::new(config_content["venv"])
+    let status = Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
@@ -33,7 +41,15 @@ pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::
         .arg("--stop-after-init")
         .status()?;
 
-    Ok(())
+    match status.code() {
+        Some(0) => Ok(()),
+        Some(code) => {
+            eprintln!("ODOO-DEV:");
+            eprintln!("No se ah podido instalar el modulo odoo!");
+            Err(format!("Codigo de error: {code}").into())
+        }
+        None => Err("Odoo ah terminado sin un codigo de salida!".into()),
+    }
 }
 
 pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
@@ -41,7 +57,7 @@ pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::E
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    Command::new(config_content["venv"])
+    let status = Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
@@ -52,7 +68,15 @@ pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::E
         .arg("--stop-after-init")
         .status()?;
 
-    Ok(())
+    match status.code() {
+        Some(0) => Ok(()),
+        Some(code) => {
+            eprintln!("ODOO-DEV:");
+            eprintln!("No se ah podido actualizar el modulo odoo!");
+            Err(format!("Codigo de error: {code}").into())
+        }
+        None => Err("Odoo ah terminado sin un codigo de salida!".into()),
+    }
 }
 
 pub fn init_shell(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
@@ -60,7 +84,7 @@ pub fn init_shell(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    Command::new(config_content["venv"])
+    let status = Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("shell")
         .arg("-c")
@@ -69,7 +93,15 @@ pub fn init_shell(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
         .arg(config_content["database"])
         .status()?;
 
-    Ok(())
+    match status.code() {
+        Some(0) => Ok(()),
+        Some(code) => {
+            eprintln!("ODOO-DEV:");
+            eprintln!("No se ah podido iniciar la shell de odoo!");
+            Err(format!("Codigo de error: {code}").into())
+        }
+        None => Err("Odoo ah terminado sin un codigo de salida!".into()),
+    }
 }
 
 pub fn scaffold(
@@ -80,14 +112,22 @@ pub fn scaffold(
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    Command::new(config_content["venv"])
+    let status = Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("scaffold")
         .arg(module_name)
         .arg(config_content["custom-addons"])
         .status()?;
 
-    Ok(())
+    match status.code() {
+        Some(0) => Ok(()),
+        Some(code) => {
+            eprintln!("ODOO-DEV:");
+            eprintln!("No se ah podido crear un nuevo modulo odoo!");
+            Err(format!("Codigo de error: {code}").into())
+        }
+        None => Err("Odoo ah terminado sin un codigo de salida!".into()),
+    }
 }
 
 pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
@@ -95,7 +135,7 @@ pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let config_file = fs::read_to_string(&check_config)?;
     let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
 
-    Command::new(config_content["venv"])
+    let status = Command::new(config_content["venv"])
         .arg(config_content["odoo-bin"])
         .arg("-c")
         .arg(config_content["config"])
@@ -107,5 +147,13 @@ pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         .arg("--stop-after-init")
         .status()?;
 
-    Ok(())
+    match status.code() {
+        Some(0) => Ok(()),
+        Some(code) => {
+            eprintln!("ODOO-DEV:");
+            eprintln!("No se han podido ejecutar los tests!");
+            Err(format!("Codigo de error: {code}").into())
+        }
+        None => Err("Odoo ah terminado sin un codigo de salida!".into()),
+    }
 }

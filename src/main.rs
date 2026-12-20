@@ -64,38 +64,56 @@ fn main() {
         Commands::Start => {
             match start_odoo(&check_config) {
                 Ok(_) => println!("ODOO INICIADO!"),
-                Err(e) => eprintln!("Error: {}", e),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
             };
         }
         Commands::Install => {
             match install_module(&check_config) {
                 Ok(_) => println!("MODULO INSTALADO!"),
-                Err(e) => eprintln!("Error: {}", e),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
             };
         }
         Commands::Update => {
             match update_module(&check_config) {
                 Ok(_) => println!("MODULO ACTUALIZADO!"),
-                Err(e) => eprintln!("Error: {}", e),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
             };
         }
         Commands::Shell => {
             match init_shell(&check_config) {
                 Ok(_) => println!("ODOO SHELL CERRADA!"),
-                Err(e) => eprintln!("Error: {}", e),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
             };
         }
         Commands::Scaffold => {
             let module_name = pedir_input("Introduzca el nombre de su modulo personalizado: \n-: ");
             match scaffold(&check_config, &module_name) {
                 Ok(_) => println!("MODULO {} CREADO!", module_name.to_uppercase()),
-                Err(e) => eprintln!("Error: {}", e),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
             };
         }
         Commands::Test => {
             match test(&check_config) {
                 Ok(_) => println!("TESTS EJECUTADOS!"),
-                Err(e) => eprintln!("Error: {}", e),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
             };
         }
         Commands::SetDefaults => {
@@ -115,7 +133,10 @@ fn main() {
                 &custom_addons,
             ) {
                 Ok(_) => println!("CONFIGURACION DEFAULT CREADA!"),
-                Err(e) => eprintln!("Error: {}", e),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
             };
         }
     }
