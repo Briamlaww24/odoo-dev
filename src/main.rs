@@ -7,12 +7,12 @@ use std::{
 };
 
 //Modulos del proyecto
+mod completions;
 mod config;
-mod defaults;
 mod input;
 mod manage;
-use config::create_config;
-use defaults::set_defaults;
+use completions::install_completions;
+use config::{create_config, set_defaults};
 use input::{pedir_input, pedir_ruta};
 use manage::start_odoo;
 
@@ -41,6 +41,8 @@ enum Commands {
     Test,
     /// Establece los valores por default para esta utilidad
     SetDefaults,
+    /// Instala el script de autocompletado para el programa (Solo para zsh, bash y fish)
+    Completions,
 }
 
 // Inicio del programa
@@ -138,6 +140,9 @@ fn main() {
                     std::process::exit(1)
                 }
             };
+        }
+        Commands::Completions => {
+            install_completions("odoo-dev");
         }
     }
 }
