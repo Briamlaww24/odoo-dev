@@ -1,7 +1,36 @@
 [package]
 name = "odoo-dev"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
+authors = ["Briamlaww24 <lawlietbriam@gmail.com>"]
+description = "Herramienta de linea de comandos para facilitar el desarrollo de módulos de Odoo"
+homepage = "https://github.com/Briamlaww24/odoo-dev"
+repository = "https://github.com/Briamlaww24/odoo-dev.git"
+
+[package.metadata.wix]
+upgrade-guid = "B35E7E13-B03D-4C89-9980-8FDC39AC36C3"
+path-guid = "50C09848-407C-45AA-8E3A-7D07109B93A5"
+license = false
+eula = false
+
+[package.metadata.deb]
+section = "utils"
+priority = "optional"
+depends = ["libc6", "libgcc-s1"]
+
+[package.metadata.generate-rpm]
+license = "NOASSERTION"
+assets = [
+    { source = "target/release/odoo-dev", dest = "/usr/bin/odoo-dev", mode = "755" },
+]
+
+[package.metadata.generate-rpm.requires]
+glibc = "*"
+libgcc = "*"
+
+[profile.dist]
+inherits = "release"
+lto = "thin"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
