@@ -24,7 +24,11 @@ pub fn set_defaults(
     // Nombre del módulo
     config_content.insert("modulo", modulo.as_str());
     // Ruta al entorno virtual de python
-    let venv = odoo_dir.join(".venv").join("bin").join("python");
+    let venv = if cfg!(windows) {
+        odoo_dir.join(".venv").join("Scripts").join("python.exe")
+    } else {
+        odoo_dir.join(".venv").join("bin").join("python")
+    };
     config_content.insert("venv", &venv.to_str().unwrap());
     // Ruta al binario de odoo
     let odoo_bin = odoo_dir.join("odoo-bin");

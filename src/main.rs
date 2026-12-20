@@ -81,7 +81,7 @@ fn main() {
         }
         Commands::Shell => {
             match init_shell(&check_config) {
-                Ok(_) => println!("INICIANDO SHELL!"),
+                Ok(_) => println!("ODOO SHELL CERRADA!"),
                 Err(e) => eprintln!("Error: {}", e),
             };
         }
@@ -94,7 +94,7 @@ fn main() {
         }
         Commands::Test => {
             match test(&check_config) {
-                Ok(_) => println!("EJECUTANDO LOS TESTS!"),
+                Ok(_) => println!("TESTS EJECUTADOS!"),
                 Err(e) => eprintln!("Error: {}", e),
             };
         }
