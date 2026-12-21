@@ -5,11 +5,11 @@ use crate::{HashMap, fs};
 pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(&check_config)?;
-    let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
+    let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(key)) {
+    if values.iter().all(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -17,10 +17,10 @@ pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
         return Err("Faltan rutas de configuracion en el archivo config".into());
     }
 
-    let status = Command::new(config_content["venv"])
-        .arg(config_content["odoo-bin"])
+    let status = Command::new(&config_content["venv"])
+        .arg(&config_content["odoo-bin"])
         .arg("-c")
-        .arg(config_content["config"])
+        .arg(&config_content["config"])
         .arg("--dev=xml")
         .status()?;
 
@@ -38,11 +38,11 @@ pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
 pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(&check_config)?;
-    let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
+    let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(key)) {
+    if values.iter().all(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -50,14 +50,14 @@ pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::
         return Err("Faltan rutas de configuracion en el archivo config".into());
     }
 
-    let status = Command::new(config_content["venv"])
-        .arg(config_content["odoo-bin"])
+    let status = Command::new(&config_content["venv"])
+        .arg(&config_content["odoo-bin"])
         .arg("-c")
-        .arg(config_content["config"])
+        .arg(&config_content["config"])
         .arg("-d")
-        .arg(config_content["database"])
+        .arg(&config_content["database"])
         .arg("-i")
-        .arg(config_content["modulo"])
+        .arg(&config_content["modulo"])
         .arg("--stop-after-init")
         .status()?;
 
@@ -75,11 +75,11 @@ pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::
 pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(&check_config)?;
-    let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
+    let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(key)) {
+    if values.iter().all(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -87,14 +87,14 @@ pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::E
         return Err("Faltan rutas de configuracion en el archivo config".into());
     }
 
-    let status = Command::new(config_content["venv"])
-        .arg(config_content["odoo-bin"])
+    let status = Command::new(&config_content["venv"])
+        .arg(&config_content["odoo-bin"])
         .arg("-c")
-        .arg(config_content["config"])
+        .arg(&config_content["config"])
         .arg("-d")
-        .arg(config_content["database"])
+        .arg(&config_content["database"])
         .arg("-u")
-        .arg(config_content["modulo"])
+        .arg(&config_content["modulo"])
         .arg("--stop-after-init")
         .status()?;
 
@@ -112,11 +112,11 @@ pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::E
 pub fn init_shell(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(&check_config)?;
-    let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
+    let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(key)) {
+    if values.iter().all(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -124,13 +124,13 @@ pub fn init_shell(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
         return Err("Faltan rutas de configuracion en el archivo config".into());
     }
 
-    let status = Command::new(config_content["venv"])
-        .arg(config_content["odoo-bin"])
+    let status = Command::new(&config_content["venv"])
+        .arg(&config_content["odoo-bin"])
         .arg("shell")
         .arg("-c")
-        .arg(config_content["config"])
+        .arg(&config_content["config"])
         .arg("-d")
-        .arg(config_content["database"])
+        .arg(&config_content["database"])
         .status()?;
 
     match status.code() {
@@ -150,11 +150,11 @@ pub fn scaffold(
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(&check_config)?;
-    let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
+    let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(key)) {
+    if values.iter().all(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -162,11 +162,11 @@ pub fn scaffold(
         return Err("Faltan rutas de configuracion en el archivo config".into());
     }
 
-    let status = Command::new(config_content["venv"])
-        .arg(config_content["odoo-bin"])
+    let status = Command::new(&config_content["venv"])
+        .arg(&config_content["odoo-bin"])
         .arg("scaffold")
         .arg(module_name)
-        .arg(config_content["custom-addons"])
+        .arg(&config_content["custom-addons"])
         .status()?;
 
     match status.code() {
@@ -183,11 +183,11 @@ pub fn scaffold(
 pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(&check_config)?;
-    let config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
+    let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(key)) {
+    if values.iter().all(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -195,14 +195,14 @@ pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         return Err("Faltan rutas de configuracion en el archivo config".into());
     }
 
-    let status = Command::new(config_content["venv"])
-        .arg(config_content["odoo-bin"])
+    let status = Command::new(&config_content["venv"])
+        .arg(&config_content["odoo-bin"])
         .arg("-c")
-        .arg(config_content["config"])
+        .arg(&config_content["config"])
         .arg("-d")
-        .arg(config_content["database"])
+        .arg(&config_content["database"])
         .arg("-u")
-        .arg(config_content["modulo"])
+        .arg(&config_content["modulo"])
         .arg("--test-enable")
         .arg("--stop-after-init")
         .status()?;

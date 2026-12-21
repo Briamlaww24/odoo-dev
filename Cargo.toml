@@ -1,6 +1,6 @@
 [package]
 name = "odoo-dev"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 authors = ["Briamlaww24 <lawlietbriam@gmail.com>"]
 description = "Herramienta de linea de comandos para facilitar el desarrollo de módulos de Odoo"

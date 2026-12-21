@@ -17,7 +17,7 @@ pub fn create_config() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     // Crear el archivo de configuración
-    let config_content: HashMap<&str, &str> = HashMap::new();
+    let config_content: HashMap<String, String> = HashMap::new();
 
     // Escribirlo en el sistema
     let json_file = match serde_json::to_string_pretty(&config_content) {
@@ -44,32 +44,41 @@ pub fn set_defaults(
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(check_config)?;
-    let mut config_content: HashMap<&str, &str> = serde_json::from_str(&config_file)?;
+    let mut config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Pedir los inputs de los defaults
     // Directorio de odoo
     let abs_odoo_dir = odoo_dir.canonicalize()?;
-    config_content.insert("odoo-dir", &abs_odoo_dir.to_str().unwrap());
+    config_content.insert(
+        "odoo-dir".to_owned(),
+        abs_odoo_dir.to_string_lossy().into_owned(),
+    );
     // Archivo .conf
     let abs_conf = conf.canonicalize()?;
-    config_content.insert("config", abs_conf.to_str().unwrap());
+    config_content.insert("config".to_owned(), abs_conf.to_string_lossy().into_owned());
     // Nombre de la base de datos
-    config_content.insert("database", db.as_str());
+    config_content.insert("database".to_owned(), db.clone());
     // Nombre del módulo
-    config_content.insert("modulo", modulo.as_str());
+    config_content.insert("modulo".to_owned(), modulo.clone());
     // Ruta al entorno virtual de python
     let venv = if cfg!(windows) {
         odoo_dir.join(".venv").join("Scripts").join("python.exe")
     } else {
         odoo_dir.join(".venv").join("bin").join("python")
     };
-    config_content.insert("venv", &venv.to_str().unwrap());
+    config_content.insert("venv".to_owned(), venv.to_string_lossy().into_owned());
     // Ruta al binario de odoo
     let odoo_bin = odoo_dir.join("odoo-bin");
-    config_content.insert("odoo-bin", &odoo_bin.to_str().unwrap());
+    config_content.insert(
+        "odoo-bin".to_owned(),
+        odoo_bin.to_string_lossy().into_owned(),
+    );
     // Ruta a la carpeta de custom addons
     let abs_custom_addons = custom_addons.canonicalize()?;
-    config_content.insert("custom-addons", &abs_custom_addons.to_str().unwrap());
+    config_content.insert(
+        "custom-addons".to_owned(),
+        abs_custom_addons.to_string_lossy().into_owned(),
+    );
 
     // Escribir los cambios en el archivo json de configuracion
     let json_file = serde_json::to_string_pretty(&config_content)?;
