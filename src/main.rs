@@ -3,7 +3,6 @@ use dirs::config_dir;
 use std::{
     collections::HashMap,
     fs::{self},
-    path::PathBuf,
 };
 
 //Modulos del proyecto
@@ -16,7 +15,7 @@ use crate::manage::{
 };
 use completions::install_completions;
 use config::{create_config, set_defaults};
-use input::{pedir_input, pedir_ruta};
+use input::{ask_input, ask_route};
 
 // Autocompletado de linea de comandos
 #[derive(Parser)]
@@ -48,7 +47,7 @@ enum Commands {
 }
 
 // Inicio del programa
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Comprobar si existe el archivo de configuración
     let check_config = config_dir()
         .ok_or("No se ah encontrado carpeta de configuración en este sistema.")
@@ -102,7 +101,7 @@ fn main() {
             };
         }
         Commands::Scaffold => {
-            let module_name = pedir_input("Introduzca el nombre de su modulo personalizado: \n-: ");
+            let module_name = ask_input("Introduzca el nombre de su modulo personalizado: \n-: ")?;
             match scaffold(&check_config, &module_name) {
                 Ok(_) => println!("MODULO {} CREADO!", module_name.to_uppercase()),
                 Err(e) => {
@@ -122,12 +121,12 @@ fn main() {
         }
         Commands::SetDefaults => {
             println!("ODOO-DEV:");
-            let odoo_dir = pedir_ruta("Introduzca la ruta a su repositorio de odoo: \n-: ");
-            let conf = pedir_ruta("Introduzca la ruta a su archivo .conf: \n-: ");
-            let db = pedir_input("Introduzca el nombre de su base de datos: \n-: ");
-            let modulo = pedir_input("Introduzca el nombre de su modulo de odoo: \n-: ");
+            let odoo_dir = ask_route("Introduzca la ruta a su repositorio de odoo: \n-: ")?;
+            let conf = ask_route("Introduzca la ruta a su archivo .conf: \n-: ")?;
+            let db = ask_input("Introduzca el nombre de su base de datos: \n-: ")?;
+            let modulo = ask_input("Introduzca el nombre de su modulo de odoo: \n-: ")?;
             let custom_addons =
-                pedir_ruta("Introduzca la ruta de sus modulos personalizados: \n-: ");
+                ask_route("Introduzca la ruta de sus modulos personalizados: \n-: ")?;
             match set_defaults(
                 &check_config,
                 &odoo_dir,
@@ -147,9 +146,9 @@ fn main() {
             println!("ODOO-DEV:");
             println!("Odoo sera instalado y configurado desde cero en su pc!");
             let install_path =
-                pedir_ruta("Introduzca la ruta donde desea que odoo sea instalado: \n-: ");
+                ask_route("Introduzca la ruta donde desea que odoo sea instalado: \n-: ")?;
             let odoo_version =
-                pedir_input("Seleccione la version que desea instalar (? >= 9.0) \n-(Ej: 19.0): ");
+                ask_input("Seleccione la version que desea instalar (? >= 9.0) \n-(Ej: 19.0): ")?;
             match fresh_install(&check_config, &install_path, &odoo_version) {
                 Ok(_) => {
                     println!(
@@ -173,4 +172,5 @@ fn main() {
             install_completions("odoo-dev");
         }
     }
+    Ok(())
 }
