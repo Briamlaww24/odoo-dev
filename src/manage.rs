@@ -1,6 +1,6 @@
 use std::{
     net::{SocketAddr, TcpListener, TcpStream},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::Command,
     thread,
     time::{Duration, Instant},
@@ -10,12 +10,12 @@ use crate::{HashMap, config::set_defaults, fs};
 
 pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
-    let config_file = fs::read_to_string(&check_config)?;
+    let config_file = fs::read_to_string(check_config)?;
     let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(*key)) {
+    if values.iter().any(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -43,12 +43,12 @@ pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Erro
 
 pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
-    let config_file = fs::read_to_string(&check_config)?;
+    let config_file = fs::read_to_string(check_config)?;
     let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(*key)) {
+    if values.iter().any(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -80,12 +80,12 @@ pub fn install_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::
 
 pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
-    let config_file = fs::read_to_string(&check_config)?;
+    let config_file = fs::read_to_string(check_config)?;
     let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(*key)) {
+    if values.iter().any(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -117,12 +117,12 @@ pub fn update_module(check_config: &PathBuf) -> Result<(), Box<dyn std::error::E
 
 pub fn init_shell(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
-    let config_file = fs::read_to_string(&check_config)?;
+    let config_file = fs::read_to_string(check_config)?;
     let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(*key)) {
+    if values.iter().any(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -155,12 +155,12 @@ pub fn scaffold(
     module_name: &String,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
-    let config_file = fs::read_to_string(&check_config)?;
+    let config_file = fs::read_to_string(check_config)?;
     let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(*key)) {
+    if values.iter().any(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -188,12 +188,12 @@ pub fn scaffold(
 
 pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
-    let config_file = fs::read_to_string(&check_config)?;
+    let config_file = fs::read_to_string(check_config)?;
     let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
 
     // Comprobar si existe la configuracion necesaria
     let values: Vec<&str> = vec!["modulo", "custom-addons", "config", "odoo-dir", "database"];
-    if values.iter().all(|key| !config_content.contains_key(*key)) {
+    if values.iter().any(|key| !config_content.contains_key(*key)) {
         eprintln!("ODOO-DEV:");
         eprintln!(
             "Considere ejecutar 'odoo-dev set-defaults' para crear las rutas de configuracion necesarias."
@@ -225,8 +225,8 @@ pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 pub fn fresh_install(
-    check_config: &PathBuf,
-    install_path: &PathBuf,
+    check_config: &Path,
+    install_path: &Path,
     odoo_version: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut version_parts = odoo_version.split('.');

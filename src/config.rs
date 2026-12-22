@@ -1,4 +1,6 @@
-use crate::{HashMap, PathBuf, fs};
+use std::path::Path;
+
+use crate::{HashMap, fs};
 use dirs::config_dir;
 
 pub fn create_config() -> Result<(), Box<dyn std::error::Error>> {
@@ -35,12 +37,12 @@ pub fn create_config() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 pub fn set_defaults(
-    check_config: &PathBuf,
-    odoo_dir: &PathBuf,
-    conf: &PathBuf,
-    db: &String,
-    modulo: &String,
-    custom_addons: &PathBuf,
+    check_config: &Path,
+    odoo_dir: &Path,
+    conf: &Path,
+    db: &str,
+    modulo: &str,
+    custom_addons: &Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
     let config_file = fs::read_to_string(check_config)?;
@@ -57,9 +59,9 @@ pub fn set_defaults(
     let abs_conf = conf.canonicalize()?;
     config_content.insert("config".to_owned(), abs_conf.to_string_lossy().into_owned());
     // Nombre de la base de datos
-    config_content.insert("database".to_owned(), db.clone());
+    config_content.insert("database".to_owned(), db.to_owned());
     // Nombre del módulo
-    config_content.insert("modulo".to_owned(), modulo.clone());
+    config_content.insert("modulo".to_owned(), modulo.to_owned());
     // Ruta al entorno virtual de python
     let venv = if cfg!(windows) {
         odoo_dir.join(".venv").join("Scripts").join("python.exe")
