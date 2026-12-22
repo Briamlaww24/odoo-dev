@@ -1,6 +1,12 @@
-use std::{path::PathBuf, process::Command};
+use std::{
+    net::{SocketAddr, TcpListener, TcpStream},
+    path::PathBuf,
+    process::Command,
+    thread,
+    time::{Duration, Instant},
+};
 
-use crate::{HashMap, fs};
+use crate::{HashMap, config::set_defaults, fs};
 
 pub fn start_odoo(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     // Leer la config y crear un HashMap
@@ -215,5 +221,136 @@ pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
             Err(format!("Codigo de error: {code}").into())
         }
         None => Err("Odoo ah terminado sin un codigo de salida!".into()),
+    }
+}
+
+pub fn fresh_install(
+    check_config: &PathBuf,
+    install_path: &PathBuf,
+    odoo_version: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut version_parts = odoo_version.split('.');
+    let major = version_parts
+        .next()
+        .and_then(|part| part.parse::<u32>().ok());
+    let minor = version_parts
+        .next()
+        .and_then(|part| part.parse::<u32>().ok());
+    if !matches!((major, minor), (Some(major), Some(_)) if major >= 9)
+        || version_parts.next().is_some()
+    {
+        return Err("Introduce una versión de Odoo válida, por ejemplo 19.0".into());
+    }
+
+    fs::create_dir_all(install_path)?;
+    let path = install_path.canonicalize()?.join("odoo-dev-fresh");
+    if path.exists() {
+        return Err(format!(
+            "La carpeta {} ya existe; elige otra ruta para evitar sobrescribir archivos",
+            path.display()
+        )
+        .into());
+    }
+    fs::create_dir_all(&path)?;
+
+    let odoo_dir = path.join(format!("odoo-{odoo_version}"));
+    let mut clone = Command::new("git");
+    clone
+        .args(["clone", "--depth", "1", "--branch", odoo_version])
+        .arg("https://github.com/odoo/odoo.git")
+        .arg(&odoo_dir);
+    run_checked(clone, "clonar el repositorio de Odoo")?;
+
+    let venv_dir = odoo_dir.join(".venv");
+    let mut create_venv = if cfg!(windows) {
+        let mut command = Command::new("py");
+        command.args(["-3", "-m", "venv"]);
+        command
+    } else {
+        let mut command = Command::new("python3");
+        command.args(["-m", "venv"]);
+        command
+    };
+    create_venv.arg(&venv_dir);
+    run_checked(create_venv, "crear el entorno virtual de Python")?;
+
+    let venv_python = if cfg!(windows) {
+        venv_dir.join("Scripts").join("python.exe")
+    } else {
+        venv_dir.join("bin").join("python")
+    };
+    let mut upgrade_pip = Command::new(&venv_python);
+    upgrade_pip.args(["-m", "pip", "install", "--upgrade", "pip"]);
+    run_checked(upgrade_pip, "actualizar pip")?;
+
+    let mut install_requirements = Command::new(&venv_python);
+    install_requirements
+        .args(["-m", "pip", "install", "-r"])
+        .arg(odoo_dir.join("requirements.txt"));
+    run_checked(install_requirements, "instalar las dependencias de Odoo")?;
+
+    let custom_addons = path.join("custom-addons");
+    fs::create_dir_all(&custom_addons)?;
+    let conf = path.join("odoo.conf");
+    let conf_content = format!(
+        "[options]\naddons_path = {},{}\nhttp_interface = 127.0.0.1\nhttp_port = 8069\n",
+        odoo_dir.join("addons").display(),
+        custom_addons.display()
+    );
+    fs::write(&conf, conf_content)?;
+
+    let database = String::from("odoo");
+    let module = String::from("base");
+    set_defaults(
+        check_config,
+        &odoo_dir,
+        &conf,
+        &database,
+        &module,
+        &custom_addons,
+    )?;
+
+    let address: SocketAddr = "127.0.0.1:8069".parse()?;
+    let listener = TcpListener::bind(address).map_err(|error| {
+        format!("No se puede iniciar Odoo: localhost:8069 no está disponible ({error})")
+    })?;
+    drop(listener);
+
+    let mut child = Command::new(&venv_python)
+        .arg(odoo_dir.join("odoo-bin"))
+        .arg("-c")
+        .arg(&conf)
+        .arg("--dev=xml")
+        .spawn()?;
+
+    let timeout = Duration::from_secs(60);
+    let started = Instant::now();
+    loop {
+        if TcpStream::connect_timeout(&address, Duration::from_millis(500)).is_ok() {
+            // Al salir de esta función se libera el handle, pero el proceso de Odoo sigue corriendo.
+            return Ok(());
+        }
+        if let Some(status) = child.try_wait()? {
+            return Err(format!(
+                "Odoo terminó antes de abrir localhost:8069 (código {:?})",
+                status.code()
+            )
+            .into());
+        }
+        if started.elapsed() >= timeout {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("Odoo no abrió localhost:8069 dentro de 60 segundos".into());
+        }
+        thread::sleep(Duration::from_millis(500));
+    }
+}
+
+fn run_checked(mut command: Command, action: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let status = command.status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("No se pudo {action} (código {:?})", status.code()).into())
     }
 }

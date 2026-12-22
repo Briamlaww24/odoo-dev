@@ -11,12 +11,12 @@ mod completions;
 mod config;
 mod input;
 mod manage;
+use crate::manage::{
+    fresh_install, init_shell, install_module, scaffold, start_odoo, test, update_module,
+};
 use completions::install_completions;
 use config::{create_config, set_defaults};
 use input::{pedir_input, pedir_ruta};
-use manage::start_odoo;
-
-use crate::manage::{init_shell, install_module, scaffold, test, update_module};
 
 // Autocompletado de linea de comandos
 #[derive(Parser)]
@@ -41,6 +41,8 @@ enum Commands {
     Test,
     /// Establece los valores por default para esta utilidad
     SetDefaults,
+    /// Instala odoo en la computadora y lo deja listo para usarse
+    FreshInstall,
     /// Instala el script de autocompletado para el programa (Solo para zsh, bash y fish)
     Completions,
 }
@@ -135,6 +137,32 @@ fn main() {
                 &custom_addons,
             ) {
                 Ok(_) => println!("CONFIGURACION DEFAULT CREADA!"),
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1)
+                }
+            };
+        }
+        Commands::FreshInstall => {
+            println!("ODOO-DEV:");
+            println!("Odoo sera instalado y configurado desde cero en su pc!");
+            let install_path =
+                pedir_ruta("Introduzca la ruta donde desea que odoo sea instalado: \n-: ");
+            let odoo_version =
+                pedir_input("Seleccione la version que desea instalar (? >= 9.0) \n-(Ej: 19.0): ");
+            match fresh_install(&check_config, &install_path, &odoo_version) {
+                Ok(_) => {
+                    println!(
+                        "Odoo {} ah sido instalado correctamente en su pc!",
+                        odoo_version
+                    );
+                    println!(
+                        "Ruta: {:?}",
+                        install_path
+                            .join("odoo-dev-fresh")
+                            .join(format!("odoo-{odoo_version}"))
+                    )
+                }
                 Err(e) => {
                     eprintln!("Error: {}", e);
                     std::process::exit(1)
