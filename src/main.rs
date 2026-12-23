@@ -1,189 +1,153 @@
-use clap::{Parser, Subcommand};
-use dirs::config_dir;
-use std::{
-    collections::HashMap,
-    fs::{self},
-};
+use std::path::PathBuf;
 
-//Modulos del proyecto
+use clap::{Parser, Subcommand, value_parser};
+
 mod completions;
 mod config;
+mod dependencies;
 mod input;
+mod install;
 mod manage;
-use crate::manage::{
-    create_db, fresh_install, init_shell, install_module, scaffold, start_odoo, test, update_module,
-};
-use completions::install_completions;
-use config::{create_config, set_defaults};
-use input::{ask_input, ask_route};
 
-// Autocompletado de linea de comandos
+use config::{config_path, set_defaults};
+use dependencies::{OdooVersion, Result, install_dependencies};
+use input::{ask_input, ask_route};
+use install::fresh_install;
+use manage::{create_db, init_shell, install_module, scaffold, start_odoo, test, update_module};
+
 #[derive(Parser)]
-#[command(name = "odoo-dev")]
+#[command(name = "odoo-dev", version)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
 }
+
 #[derive(Subcommand)]
 enum Commands {
-    /// Inicia el servicio de odoo en la web
+    /// Inicia Odoo en la terminal actual
     Start,
-    /// Instala el modulo seleccionado
+    /// Instala el módulo seleccionado
     Install,
-    /// Actualiza el modulo seleccionado
+    /// Actualiza el módulo seleccionado
     Update,
-    /// Inicia la shell de odoo en consola
+    /// Inicia la consola de Odoo
     Shell,
-    /// Crea un nuevo modulo de odoo vacio
+    /// Crea un nuevo módulo de Odoo
     Scaffold,
     /// Ejecuta los tests programados
     Test,
-    /// Crea e inicializa la base configurada en PostgreSQL para odoo
+    /// Crea e inicializa una base de datos de Odoo
     CreateDb,
-    /// Establece los valores por default para esta utilidad
+    /// Establece las rutas y valores predeterminados de odoo-dev
     SetDefaults,
-    /// Instala odoo en la computadora y lo deja listo para usarse
-    FreshInstall,
-    /// Instala el script de autocompletado para el programa (Solo para zsh, bash y fish)
+    /// Instala Odoo desde el código fuente y lo deja corriendo
+    FreshInstall {
+        /// Carpeta donde se creará odoo-dev-fresh
+        #[arg(long)]
+        path: Option<PathBuf>,
+        /// Versión de Odoo (17.0, 18.0 o 19.0)
+        #[arg(long)]
+        version: Option<OdooVersion>,
+        /// Puerto HTTP de la instancia local
+        #[arg(long, default_value_t = 8069, value_parser = value_parser!(u16).range(1..))]
+        port: u16,
+    },
+    /// Instala las dependencias del sistema y prepara PostgreSQL
+    #[command(name = "install-depencies", visible_alias = "install-dependencies")]
+    InstallDependencies {
+        /// Versión de Odoo (17.0, 18.0 o 19.0)
+        #[arg(long, default_value = "19.0")]
+        version: OdooVersion,
+    },
+    /// Instala el autocompletado para la terminal
     Completions,
 }
 
-// Inicio del programa
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Comprobar si existe el archivo de configuración
-    let check_config = config_dir()
-        .ok_or("No se ah encontrado carpeta de configuración en este sistema.")
-        .unwrap_or_default()
-        .join("odoo-dev")
-        .join("odoo-dev-config.json");
-
-    // Si no existe genera el archivo de configuración
-    if !check_config.exists() {
-        let _ = create_config();
-    }
-
-    // Argumentos de linea de comandos
+fn run() -> Result {
     let cli = Cli::parse();
-
+    if matches!(cli.command, Commands::Completions) {
+        return completions::install_completions("odoo-dev");
+    }
+    let config = config_path()?;
     match cli.command {
-        Commands::Start => {
-            match start_odoo(&check_config) {
-                Ok(_) => println!("ODOO INICIADO!"),
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
-            };
-        }
+        Commands::Start => start_odoo(&config)?,
         Commands::Install => {
-            match install_module(&check_config) {
-                Ok(_) => println!("MODULO INSTALADO!"),
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
-            };
+            install_module(&config)?;
+            println!("Módulo instalado");
         }
         Commands::Update => {
-            match update_module(&check_config) {
-                Ok(_) => println!("MODULO ACTUALIZADO!"),
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
-            };
+            update_module(&config)?;
+            println!("Módulo actualizado");
         }
-        Commands::Shell => {
-            match init_shell(&check_config) {
-                Ok(_) => println!("ODOO SHELL CERRADA!"),
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
-            };
-        }
+        Commands::Shell => init_shell(&config)?,
         Commands::Scaffold => {
-            let module_name = ask_input("Introduzca el nombre de su modulo personalizado: \n-: ")?;
-            match scaffold(&check_config, &module_name) {
-                Ok(_) => println!("MODULO {} CREADO!", module_name.to_uppercase()),
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
-            };
+            let name = ask_input("Nombre del nuevo módulo: ")?;
+            scaffold(&config, &name)?;
+            println!("Módulo {name} creado");
         }
         Commands::Test => {
-            match test(&check_config) {
-                Ok(_) => println!("TESTS EJECUTADOS!"),
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
-            };
+            test(&config)?;
+            println!("Pruebas ejecutadas");
         }
         Commands::CreateDb => {
-            let database_name =
-                ask_input("Introduzca el nombre de la base de datos que desea crear: \n-: ")?;
-            match create_db(&check_config, &database_name) {
-                Ok(()) => println!("Base de datos creada correctamente en PostgreSQL!"),
-                Err(e) => {
-                    eprintln!("Error: {e}");
-                    std::process::exit(1)
-                }
-            }
+            let name = ask_input("Nombre de la base de datos: ")?;
+            create_db(&config, &name)?;
+            println!("Base de datos {name} inicializada");
         }
         Commands::SetDefaults => {
-            println!("ODOO-DEV:");
-            let odoo_dir = ask_route("Introduzca la ruta a su repositorio de odoo: \n-: ")?;
-            let conf = ask_route("Introduzca la ruta a su archivo .conf: \n-: ")?;
-            let db = ask_input("Introduzca el nombre de su base de datos: \n-: ")?;
-            let modulo = ask_input("Introduzca el nombre de su modulo de odoo: \n-: ")?;
-            let custom_addons =
-                ask_route("Introduzca la ruta de sus modulos personalizados: \n-: ")?;
-            match set_defaults(
-                &check_config,
-                &odoo_dir,
-                &conf,
-                &db,
-                &modulo,
-                &custom_addons,
-            ) {
-                Ok(_) => println!("CONFIGURACION DEFAULT CREADA!"),
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
-            };
+            let odoo_dir = ask_route("Ruta al repositorio de Odoo: ")?;
+            let conf = ask_route("Ruta al archivo .conf: ")?;
+            let db = ask_input("Nombre de la base de datos: ")?;
+            let module = ask_input("Nombre del módulo de Odoo: ")?;
+            let addons = ask_route("Ruta de los módulos personalizados: ")?;
+            set_defaults(&config, &odoo_dir, &conf, &db, &module, &addons)?;
+            println!("Configuración guardada");
         }
-        Commands::FreshInstall => {
-            println!("ODOO-DEV:");
-            println!("Odoo sera instalado y configurado desde cero en su pc!");
-            let install_path =
-                ask_route("Introduzca la ruta donde desea que odoo sea instalado: \n-: ")?;
-            let odoo_version =
-                ask_input("Seleccione la version que desea instalar (? >= 9.0) \n-(Ej: 19.0): ")?;
-            match fresh_install(&check_config, &install_path, &odoo_version) {
-                Ok(_) => {
-                    println!(
-                        "Odoo {} ah sido instalado correctamente en su pc!",
-                        odoo_version
-                    );
-                    println!(
-                        "Ruta: {:?}",
-                        install_path
-                            .join("odoo-dev-fresh")
-                            .join(format!("odoo-{odoo_version}"))
-                    )
-                }
-                Err(e) => {
-                    eprintln!("Error: {}", e);
-                    std::process::exit(1)
-                }
+        Commands::FreshInstall {
+            path,
+            version,
+            port,
+        } => {
+            let path = match path {
+                Some(path) => path,
+                None => ask_route("Ruta donde se instalará Odoo: ")?,
             };
+            let version = match version {
+                Some(version) => version,
+                None => ask_input("Versión de Odoo (17.0, 18.0 o 19.0): ")?.parse()?,
+            };
+            let installation = fresh_install(&config, &path, version, port)?;
+            println!(
+                "Odoo {version} está corriendo en http://127.0.0.1:{}/web/login (PID {}).\nBase: {}\nCódigo: {}\nRegistro: {}",
+                installation.port,
+                installation.pid,
+                installation.database,
+                installation.source.display(),
+                installation.log.display()
+            );
+        }
+        Commands::InstallDependencies { version } => {
+            let dependencies = install_dependencies(&config, version)?;
+            println!(
+                "Dependencias listas para Odoo {version}.\nPython: {}\nRol PostgreSQL: {} (puerto {})",
+                dependencies.python.display(),
+                dependencies.postgres.user,
+                dependencies.postgres.port
+            );
         }
         Commands::Completions => {
-            install_completions("odoo-dev");
+            unreachable!("Las completions se gestionan al analizar el comando")
         }
     }
     Ok(())
+}
+
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Error: {error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }

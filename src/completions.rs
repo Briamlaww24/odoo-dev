@@ -2,53 +2,49 @@ use clap::CommandFactory;
 use clap_complete::{Shell, generate};
 use std::{env, fs};
 
-use crate::Cli;
+use crate::{Cli, dependencies::Result};
 
-pub fn install_completions(bin_name: &str) {
-    // Detectar el shell
+pub fn install_completions(bin_name: &str) -> Result {
     let user_shell = env::var("SHELL").unwrap_or_default();
-    let shell = user_shell.rsplit('/').next().unwrap_or("bash");
+    let shell = user_shell.rsplit('/').next().unwrap_or_default();
+    let home = dirs::home_dir().ok_or("No se encontró la carpeta personal del usuario")?;
 
     let (shell_type, path) = match shell {
         "zsh" => (
             Shell::Zsh,
-            dirs::home_dir().unwrap().join(format!(
+            home.join(format!(
                 ".oh-my-zsh/custom/plugins/zsh-completions/src/_{bin_name}"
             )),
         ),
         "fish" => (
             Shell::Fish,
-            dirs::home_dir()
-                .unwrap()
-                .join(format!(".config/fish/completions/{bin_name}.fish")),
+            home.join(format!(".config/fish/completions/{bin_name}.fish")),
+        ),
+        _ if cfg!(windows) => (
+            Shell::PowerShell,
+            crate::config::config_path()?.with_file_name(format!("{bin_name}.ps1")),
         ),
         _ => (
             Shell::Bash,
-            dirs::home_dir().unwrap().join(format!(
+            home.join(format!(
                 ".local/share/bash-completion/completions/{bin_name}"
             )),
         ),
     };
 
-    // Crear carpeta si esta no existe
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).ok();
+        fs::create_dir_all(parent)?;
     }
-
-    // Escribir el script
-    let mut file = fs::File::create(&path).expect("No se pudo crear el archivo");
+    let mut file = fs::File::create(&path)?;
     generate(shell_type, &mut Cli::command(), bin_name, &mut file);
-
-    // Printar mensaje de exito
-    println!("{}:", bin_name.to_uppercase());
-    println!("- Completions instalados en {}", path.display());
-    if shell_type == Shell::Fish {
-        println!("- Abre una nueva terminal para recargar las completions")
-    } else {
+    println!("Autocompletado instalado en {}", path.display());
+    if shell_type == Shell::PowerShell {
         println!(
-            "- Ejecuta 'source ~/.{}rc' o abre una nueva terminal",
-            shell
+            "Cárgalo en PowerShell con: . '{}'",
+            path.display().to_string().replace('\'', "''")
         );
+    } else {
+        println!("Abre una nueva terminal para cargarlo");
     }
-    println!("- Nota: Para shells zsh solo funciona si posee 'oh-my-zsh'");
+    Ok(())
 }
