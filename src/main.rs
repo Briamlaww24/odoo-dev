@@ -11,7 +11,7 @@ mod config;
 mod input;
 mod manage;
 use crate::manage::{
-    fresh_install, init_shell, install_module, scaffold, start_odoo, test, update_module,
+    create_db, fresh_install, init_shell, install_module, scaffold, start_odoo, test, update_module,
 };
 use completions::install_completions;
 use config::{create_config, set_defaults};
@@ -38,6 +38,8 @@ enum Commands {
     Scaffold,
     /// Ejecuta los tests programados
     Test,
+    /// Crea e inicializa la base configurada en PostgreSQL para odoo
+    CreateDb,
     /// Establece los valores por default para esta utilidad
     SetDefaults,
     /// Instala odoo en la computadora y lo deja listo para usarse
@@ -118,6 +120,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     std::process::exit(1)
                 }
             };
+        }
+        Commands::CreateDb => {
+            let database_name =
+                ask_input("Introduzca el nombre de la base de datos que desea crear: \n-: ")?;
+            match create_db(&check_config, &database_name) {
+                Ok(()) => println!("Base de datos creada correctamente en PostgreSQL!"),
+                Err(e) => {
+                    eprintln!("Error: {e}");
+                    std::process::exit(1)
+                }
+            }
         }
         Commands::SetDefaults => {
             println!("ODOO-DEV:");

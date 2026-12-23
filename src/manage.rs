@@ -224,6 +224,36 @@ pub fn test(check_config: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     }
 }
 
+pub fn create_db(
+    check_config: &PathBuf,
+    database: &String,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let config_file = fs::read_to_string(check_config)?;
+    let config_content: HashMap<String, String> = serde_json::from_str(&config_file)?;
+    let required = ["config", "odoo-bin", "venv"];
+    if let Some(missing) = required
+        .iter()
+        .find(|key| !config_content.contains_key(**key))
+    {
+        return Err(format!(
+            "Falta la clave '{missing}' en la configuración; ejecuta 'odoo-dev set-defaults'"
+        )
+        .into());
+    }
+
+    let mut command = Command::new(&config_content["venv"]);
+    command
+        .arg(&config_content["odoo-bin"])
+        .arg("-c")
+        .arg(&config_content["config"])
+        .arg("-d")
+        .arg(database)
+        .arg("-i")
+        .arg("base")
+        .arg("--stop-after-init");
+    run_checked(command, "crear o inicializar la base de datos")
+}
+
 pub fn fresh_install(
     check_config: &Path,
     install_path: &Path,
@@ -291,15 +321,19 @@ pub fn fresh_install(
 
     let custom_addons = path.join("custom-addons");
     fs::create_dir_all(&custom_addons)?;
+    let data_dir = path.join("filestore");
+    fs::create_dir_all(&data_dir)?;
     let conf = path.join("odoo.conf");
+    let database = format!("odoo-{odoo_version}-dev");
     let conf_content = format!(
-        "[options]\naddons_path = {},{}\nhttp_interface = 127.0.0.1\nhttp_port = 8069\n",
+        "[options]\naddons_path = {},{}\nadmin_passwd = admin\ndata_dir = {}\ndb_name = {}\nhttp_interface = 127.0.0.1\nhttp_port = 8069\nworkers = 0\n",
         odoo_dir.join("addons").display(),
-        custom_addons.display()
+        custom_addons.display(),
+        data_dir.display(),
+        database
     );
     fs::write(&conf, conf_content)?;
 
-    let database = String::from("odoo");
     let module = String::from("base");
     set_defaults(
         check_config,
@@ -316,10 +350,25 @@ pub fn fresh_install(
     })?;
     drop(listener);
 
+    // Odoo crea la base si falta; si ya existe, base permanece instalado.
+    let mut initialize_database = Command::new(&venv_python);
+    initialize_database
+        .arg(odoo_dir.join("odoo-bin"))
+        .arg("-c")
+        .arg(&conf)
+        .arg("-d")
+        .arg(&database)
+        .arg("-i")
+        .arg("base")
+        .arg("--stop-after-init");
+    run_checked(initialize_database, "crear o inicializar la base de datos")?;
+
     let mut child = Command::new(&venv_python)
         .arg(odoo_dir.join("odoo-bin"))
         .arg("-c")
         .arg(&conf)
+        .arg("-d")
+        .arg(&database)
         .arg("--dev=xml")
         .spawn()?;
 
